@@ -1,0 +1,141 @@
+# =========================================================
+# macOS
+# =========================================================
+.DS_Store
+
+# =========================================================
+# Xcode / iOS
+# =========================================================
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+
+build/
+DerivedData/
+*.ipa
+*.xcarchive
+*.dSYM
+*.dSYM.zip
+*.app
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Signing / certificates / secrets
+*.cer
+*.p12
+*.pem
+*.key
+*.mobileprovision
+
+# =========================================================
+# Environment / secrets
+# =========================================================
+.env
+.env.*
+!.env.example
+
+backend/.env
+backend/.env.*
+!.env.example
+
+web/.env
+web/.env.*
+!.env.example
+
+# =========================================================
+# Node.js
+# =========================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================================================
+# Node / TypeScript build
+# =========================================================
+dist/
+coverage/
+*.tsbuildinfo
+
+# =========================================================
+# Vite
+# =========================================================
+.vite/
+
+# =========================================================
+# Logs
+# =========================================================
+*.log
+
+apt_errors.log
+apt_update.log
+keep_errors.log
+
+# =========================================================
+# Temporary files
+# =========================================================
+*.tmp
+*.swp
+*~
+*.bak
+
+# =========================================================
+# Editor / IDE
+# =========================================================
+.vscode/
+.idea/
+
+# =========================================================
+# Frontend
+# =========================================================
+web/node_modules/
+web/dist/
+web/.vite/
+
+# =========================================================
+# Backend
+# =========================================================
+backend/node_modules/
+backend/dist/
+backend/coverage/
+backend/uploads/
+
+# =========================================================
+# Prisma
+# =========================================================
+prisma-debug.log
+
+# =========================================================
+# Local QA artifacts / internal notes
+# =========================================================
+/*.png
+/tasks/
+/Tests/
+/CONTRIBUTING.md
+/SECURITY.md
+
+# Node.js dependencies
+**/node_modules/
+
+# Frontend builds
+web/dist/
+
+# Backend build
+backend/dist/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.vercel
+/backend/.env

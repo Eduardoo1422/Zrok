@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   @default("ADMIN")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LicenseKey {
+  id                   String        @id @default(uuid())
+  keyIdentifier        String        @unique
+  keyHash              String        @unique
+  maskedKey            String?
+  username             String?       @unique
+  status               LicenseStatus @default(ACTIVE)
+  durationDays         Int           @default(30)
+  expiresAt            DateTime?
+  activatedAt          DateTime?
+  pausedIndividual     Boolean       @default(false)
+  pausedGlobal         Boolean       @default(false)
+  remainingTimeAtPause BigInt?
+  lastPauseAt          DateTime?
+  revokedAt            DateTime?
+  maxDevices           Int           @default(1)
+  notes                String?
+  createdBy            String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  devices              Device[]
+  usernameTokens       UsernameToken[]
+}
+
+model UsernameToken {
+  id               String     @id @default(uuid())
+  tokenHash        String     @unique
+  licenseKeyId     String
+  deviceIdentifier String
+  expiresAt        DateTime
+  used             Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  licenseKey       LicenseKey @relation(fields: [licenseKeyId], references: [id], onDelete: Cascade)
+}
+
+model Device {
+  id               String     @id @default(uuid())
+  deviceIdentifier String
+  licenseKeyId     String
+  platform         String?
+  appVersion       String?
+  lastIp           String?
+  firstSeenAt      DateTime   @default(now())
+  lastSeenAt       DateTime   @default(now())
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  licenseKey       LicenseKey @relation(fields: [licenseKeyId], references: [id])
+
+  @@unique([deviceIdentifier, licenseKeyId])
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String
+  slug      String    @unique
+  enabled   Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  features  Feature[]
+}
+
+model Feature {
+  id          String     @id @default(uuid())
+  name        String
+  description String
+  categoryId  String
+  iconName    String
+  enabled     Boolean    @default(true)
+  status      String     @default("GREEN")
+  // Safe removal: a "deleted" patch is only flagged (archived), never
+  // destroyed — resources, version history and stored files are preserved
+  // and the patch can be restored. NULL means active in the admin list.
+  deletedAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  category    Category   @relation(fields: [categoryId], references: [id])
+  resources   Resource[]
+}
+
+model Resource {
+  id                 String            @id @default(uuid())
+  featureId          String
+  filename           String
+  mimeType           String
+  fileSize           Int
+  sha256             String
+  targetBundleId     String
+  targetRelativePath String
+  targetFilename     String
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  feature            Feature           @relation(fields: [featureId], references: [id])
+  versions           ResourceVersion[]
+}
+
+model ResourceVersion {
+  id                 String   @id @default(uuid())
+  resourceId         String
+  version            String
+  filename           String
+  storageKey         String
+  fileSize           Int
+  sha256             String
+  targetBundleId     String
+  targetRelativePath String
+  targetFilename     String
+  releaseNotes       String?
+  createdAt          DateTime @default(now())
+  resource           Resource @relation(fields: [resourceId], references: [id])
+  // Same version label can never exist twice for one resource — the
+  // database itself guarantees it (migration 20261210200000), even under
+  // concurrent uploads.
+  @@unique([resourceId, version])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  actorId   String?
+  targetId  String?
+  details   String?
+  createdAt DateTime @default(now())
+}
+
+model AppConfig {
+  id        String   @id @default("default")
+  config    String   @default("{}")
+  updatedAt DateTime @updatedAt
+}
+
+enum LicenseStatus {
+  ACTIVE
+  PAUSED
+  INACTIVE
+  REVOKED
+  EXPIRED
+}
