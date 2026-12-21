@@ -1,9 +1,9 @@
 {
-  "project": "Zrok-teste",
+  "project": "Zrok",
   "platform": "ios",
   "github": {
     "owner": "Eduardoo1422",
-    "repo": "3105"
+    "repo": "Zrok"
   },
   "provider": "github",
   "codemagic": {},
