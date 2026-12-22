@@ -77,13 +77,16 @@ class RemoteAppConfigSyncService: ObservableObject {
     @Published var heroTitle: String = "ZROK Enterprise v2.0"
     @Published var heroSubtitle: String = "Free Fire Advanced Customization & Patch Center"
     
-    @Published var themeBackground: Color = Color(hex: "#0b0f19")
-    @Published var themeCardBackground: Color = Color(hex: "#131c31")
-    @Published var themeTextColor: Color = Color(hex: "#f8fafc")
-    @Published var themeSecondaryText: Color = Color(hex: "#94a3b8")
-    @Published var themeButtonColor: Color = Color(hex: "#3b82f6")
+    // Default theme — identity Zrok External (preto + laranja/dourado).
+    // These are FALLBACKS only: a theme published by the backend overrides
+    // every field below through `applyConfiguration`.
+    @Published var themeBackground: Color = Color(hex: "#000000")
+    @Published var themeCardBackground: Color = Color(hex: "#121212")
+    @Published var themeTextColor: Color = Color(hex: "#f5f5f5")
+    @Published var themeSecondaryText: Color = Color(hex: "#9a9a9a")
+    @Published var themeButtonColor: Color = ZrokTheme.accent
     @Published var themeAccentColor: Color = Color(hex: "#10b981")
-    @Published var themeBorderColor: Color = Color(hex: "#1e293b")
+    @Published var themeBorderColor: Color = Color(hex: "#2a2a2a")
     
     @Published var remoteTabs: [[String: Any]] = []
 

@@ -1,22 +1,28 @@
 import SwiftUI
 
-/// Visual tokens scoped to the Zrok screens so the dark/minimalist language
-/// stays consistent and does not depend on the 3105 orange accent.
+/// Visual tokens for every Zrok screen (auth, home, patches, bottom nav).
+///
+/// IDENTIDADE GLOBAL (Zrok External): fundo preto, acento laranja/dourado,
+/// títulos brancos, textos secundários em cinza e verde apenas para estados
+/// positivos. O tom de laranja foi amostrado da referência `referencias/
+/// 3105-navegacao.jpg` (selo "Identidade Oficial 3105" e pílula "Home"),
+/// cujos pixels mais saturados ficam em torno de `#fe8421`–`#ed7a10`.
+/// Todo destaque que antes usava o azul `#3b82f6` passa a usar `accent`.
 enum ZrokTheme {
-    static let background = Color(white: 0.0)
-    static let cardBackground = Color(red: 0.07, green: 0.07, blue: 0.08)
-    static let cardBorder = Color(white: 0.19)
-    static let primaryText = Color(white: 0.93)
-    static let secondaryText = Color(white: 0.60)
+    static let background = Color.black
+    static let cardBackground = Color(hex: "#121212")
+    static let cardBorder = Color(white: 0.17)
+    static let primaryText = Color(white: 0.95)
+    static let secondaryText = Color(white: 0.62)
     static let toggleThumb = Color(white: 0.95)
-    static let toggleTrackOff = Color(white: 0.20)
+    static let toggleTrackOff = Color(white: 0.22)
     static let green = Color(red: 0.20, green: 0.76, blue: 0.42)
     static let yellow = Color(red: 0.94, green: 0.83, blue: 0.33)
     static let red = Color(red: 0.90, green: 0.40, blue: 0.36)
-    /// Acento único do app (azul). Missão prioritária: substitui o laranja/vermelho
-    /// decorativo que dominava a tela de autenticação e as abas Zrok — o visual
-    /// gradiente laranja→vermelho foi removido; aqui fica a fonte central do acento.
-    static let accent = Color(hex: "#3b82f6")
+    /// Acento único do app: laranja/dourado Zrok External (substitui o azul).
+    static let accent = Color(hex: "#f0842b")
+    /// Acento em superfície escura (badges/pílulas) — mesmo tom, mais suave.
+    static let accentSurface = Color(hex: "#f0842b").opacity(0.16)
     static let cornerRadius: CGFloat = 18
     static let cardCornerRadius: CGFloat = 20
     static let outerPadding: CGFloat = 20

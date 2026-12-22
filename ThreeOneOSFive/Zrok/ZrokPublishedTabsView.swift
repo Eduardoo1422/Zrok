@@ -123,6 +123,24 @@ struct ZrokPublishedTabsView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     let currentTab = syncService.remoteTabs.first(where: { ($0["id"] as? String) == activeTabId }) ?? syncService.remoteTabs.first
+
+                    // Cabeçalho visual da aba Patches: asset original
+                    // `free-fire` (proporção preservada, tamanho compacto) —
+                    // apenas quando há catálogo carregado.
+                    if !syncService.remoteTabs.isEmpty {
+                        Image("free-fire")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity)
+                            .frame(maxHeight: 140)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(syncService.themeBorderColor, lineWidth: 1)
+                            )
+                            .accessibilityLabel("Free Fire")
+                    }
+
                     if syncService.remoteTabs.isEmpty {
                         // Missão 21, §2/§5 — estado de erro apropriado quando a
                         // API está indisponível (ou nunca respondeu) e estado
@@ -486,8 +504,8 @@ struct ZrokPublishedTabsView: View {
                     .font(.caption2.bold())
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(syncService.themeAccentColor.opacity(0.2))
-                    .foregroundColor(syncService.themeAccentColor)
+                    .background(ZrokTheme.accent.opacity(0.2))
+                    .foregroundColor(ZrokTheme.accent)
                     .cornerRadius(6)
             }
             .padding(12)
@@ -532,8 +550,8 @@ struct ZrokPublishedTabsView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(syncService.themeAccentColor.opacity(0.15))
-                                    .foregroundColor(syncService.themeAccentColor)
+                                    .background(ZrokTheme.accent.opacity(0.15))
+                                    .foregroundColor(ZrokTheme.accent)
                                     .cornerRadius(4)
                             }
                             if hasNewVersion {
@@ -541,8 +559,8 @@ struct ZrokPublishedTabsView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.blue.opacity(0.18))
-                                    .foregroundColor(.blue)
+                                    .background(ZrokTheme.accent.opacity(0.18))
+                                    .foregroundColor(ZrokTheme.accent)
                                     .cornerRadius(4)
                             }
                             if !defaultEnabled {
@@ -701,7 +719,7 @@ struct ZrokPublishedTabsView: View {
                 if let status = statusText {
                     Text(status)
                         .font(.caption2)
-                        .foregroundColor(status.contains("✓") ? syncService.themeAccentColor : .red)
+                        .foregroundColor(status.contains("✓") ? ZrokTheme.green : .red)
                         .padding(.top, 2)
                 }
             }
