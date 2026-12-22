@@ -9,7 +9,11 @@
   "codemagic": {},
   "bitrise": {},
   "ios": {
-    "bundleId": "com.apple.mobile.MobileHouseArrest"
+    "path": ".",
+    "scheme": "3105",
+    "bundleId": "com.apple.mobile.MobileHouseArrest",
+    "configuration": "Release",
+    "signing": false
   },
   "flutter": {
     "watch": {}
