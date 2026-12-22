@@ -111,19 +111,17 @@ afterEach(() => {
 });
 
 describe('estrutura de navegação (Áreas 4 e 6)', () => {
-  test('sidebar expõe dashboard, gestão de HS, patches .3105, categorias, catálogo e configurações', async () => {
+  test('sidebar expõe dashboard, recursos/patches e configurações (estrutura Missão 30)', async () => {
     render(<App />);
 
-    for (const label of [
-      'Dashboard',
-      'Gestão de HS',
-      'Patches .3105',
-      'Categorias',
-      'Catálogo iOS',
-      'Configurações',
-    ]) {
+    for (const label of ['Dashboard', 'Recursos e Patches', 'Configurações']) {
       expect(screen.getByRole('button', { name: new RegExp(label) })).toBeInTheDocument();
     }
+    // Estruturas descontinuadas não podem reaparecer na navegação.
+    expect(screen.queryByRole('button', { name: /Categorias/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Catálogo iOS/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Gestão de HS/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Patches \.3105/ })).toBeNull();
   });
 
   test('painel NÃO expõe nenhuma tela de keys ou licenças (reservadas ao bot)', async () => {
@@ -150,7 +148,7 @@ describe('estrutura de navegação (Áreas 4 e 6)', () => {
 });
 
 describe('correção do Dashboard — navegação para abas válidas', () => {
-  test('card de patches .3105 leva para a aba Resources (não deixa conteúdo vazio)', async () => {
+  test('card de patches .3105 leva para a aba Recursos e Patches (não deixa conteúdo vazio)', async () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
@@ -162,12 +160,12 @@ describe('correção do Dashboard — navegação para abas válidas', () => {
 
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-        'Patches .3105 — Pacotes'
+        'Recursos e Patches — HS e arquivos .3105'
       )
     );
   });
 
-  test('card de HS leva para a aba de Gestão de HS', async () => {
+  test('card de HS leva para a aba Recursos e Patches', async () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
@@ -176,36 +174,21 @@ describe('correção do Dashboard — navegação para abas válidas', () => {
 
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-        'Gestão de HS — Recursos do Catálogo'
+        'Recursos e Patches — HS e arquivos .3105'
       )
     );
   });
 
-  test('card de categories leva para a aba Categorias', async () => {
+  test('botão Ver recursos leva para a aba Recursos e Patches', async () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
 
-    // O título "Categorias" também existe na sidebar — seleciona pelo card.
-    const card = screen.getByText('Seções habilitadas do catálogo').closest('.card');
-    expect(card).not.toBeNull();
-    await user.click(card!);
-
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Categorias')
-    );
-  });
-
-  test('botão View All leva para a aba Resources', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await screen.findByText('Dashboard — Visão Geral');
-
-    await user.click(screen.getByRole('button', { name: 'View All' }));
+    await user.click(screen.getByRole('button', { name: 'Ver recursos' }));
 
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-        'Patches .3105 — Pacotes'
+        'Recursos e Patches — HS e arquivos .3105'
       )
     );
   });
@@ -215,7 +198,7 @@ describe('correção do Dashboard — navegação para abas válidas', () => {
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
 
-    const tabs = ['Gestão de HS', 'Patches .3105', 'Categorias', 'Catálogo iOS', 'Configurações'];
+    const tabs = ['Dashboard', 'Recursos e Patches', 'Configurações'];
     for (const tab of tabs) {
       await user.click(screen.getByRole('button', { name: new RegExp(tab) }));
       const heading = await screen.findByRole('heading', { level: 1 });
@@ -226,14 +209,21 @@ describe('correção do Dashboard — navegação para abas válidas', () => {
 });
 
 describe('conteúdo das áreas', () => {
-  test('aba Resources renderiza o gerenciamento de uploads .3105 (Área 4)', async () => {
+  test('aba Recursos e Patches renderiza o gerenciamento de uploads .3105 (Área 4)', async () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
 
-    await user.click(screen.getByRole('button', { name: /Patches .3105/ }));
+    await user.click(screen.getByRole('button', { name: /Recursos e Patches/ }));
 
-    expect(await screen.findByText(/Upload Resource/i)).toBeInTheDocument();
+    // Fluxo único: título da view + ação de cadastro (modal contém o input de upload .3105).
+    expect(
+      await screen.findByText('Recursos e Patches', { selector: '.table-title' })
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '+ Novo HS' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '+ Novo HS' }));
+    expect(await screen.findByText('Novo HS (pacote .3105)')).toBeInTheDocument();
+    expect(document.querySelector('form input[type="file"]')).not.toBeNull();
   });
 
   test('aba Settings renderiza informações somente leitura (Área 6)', async () => {
@@ -301,7 +291,7 @@ describe('Missão 17.9 — dados reais, filtros, despublicação e validação',
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
 
-    await user.click(screen.getByRole('button', { name: /Gestão de HS/ }));
+    await user.click(screen.getByRole('button', { name: /Recursos e Patches/ }));
     expect(await screen.findByText('HS ALTO')).toBeInTheDocument();
 
     const search = screen.getByLabelText('Buscar HS');
@@ -319,7 +309,7 @@ describe('Missão 17.9 — dados reais, filtros, despublicação e validação',
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
 
-    await user.click(screen.getByRole('button', { name: /Gestão de HS/ }));
+    await user.click(screen.getByRole('button', { name: /Recursos e Patches/ }));
     const unpublishBtn = await screen.findByRole('button', { name: 'Despublicar' });
     await user.click(unpublishBtn);
 
@@ -338,7 +328,7 @@ describe('Missão 17.9 — dados reais, filtros, despublicação e validação',
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
 
-    await user.click(screen.getByRole('button', { name: /Gestão de HS/ }));
+    await user.click(screen.getByRole('button', { name: /Recursos e Patches/ }));
 
     // O resource res-1 está no config published fake -> badge de publicação.
     expect(await screen.findByText('✔ Publicado')).toBeInTheDocument();
@@ -349,7 +339,7 @@ describe('Missão 17.9 — dados reais, filtros, despublicação e validação',
     render(<App />);
     await screen.findByText('Dashboard — Visão Geral');
 
-    await user.click(screen.getByRole('button', { name: /Gestão de HS/ }));
+    await user.click(screen.getByRole('button', { name: /Recursos e Patches/ }));
     await user.click(await screen.findByRole('button', { name: '+ Novo HS' }));
 
     await user.type(screen.getByPlaceholderText('ex.: HS ALTO'), 'HS TESTE');

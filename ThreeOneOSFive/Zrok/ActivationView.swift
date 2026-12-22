@@ -42,36 +42,32 @@ struct ZrokHomeView: View {
 }
 
 struct ZrokHomeDashboardView: View {
+    /// Compatibilidade do aparelho atual com a política 3105 — calculada em
+    /// tempo real a partir da MESMA fonte usada pela validação de ativação
+    /// (`ExploitSupportPolicy`), nada hardcoded.
+    private var deviceSupported: Bool {
+        let t = AppInfo.versionTuple
+        return ExploitSupportPolicy.isSupported(
+            major: t.major, minor: t.minor, patch: t.patch, build: AppInfo.osBuild
+        )
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
                 Spacer().frame(height: 10)
 
-                // Logo Icon
-                ZStack {
-                    RoundedRectangle(cornerRadius: 24)
-                        .fill(Color.white)
-                        .frame(width: 80, height: 80)
-                    // Custom 3105 Ghost / Zrok Logo shape
-                    VStack(spacing: 4) {
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.black)
-                            .frame(width: 32, height: 40)
-                            .overlay(
-                                HStack(spacing: 4) {
-                                    Circle().fill(Color.white).frame(width: 6, height: 6)
-                                    Circle().fill(Color.white).frame(width: 6, height: 6)
-                                }
-                                .offset(y: -4),
-                                alignment: .top
-                            )
-                    }
-                }
-                .shadow(color: Color.white.opacity(0.1), radius: 8)
+                // Logo oficial (asset original do projeto — foto-logo)
+                Image("foto-logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 84, height: 84)
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .shadow(color: ZrokTheme.accent.opacity(0.25), radius: 10)
 
                 // Title & Author
                 VStack(spacing: 6) {
-                    Text("ZROK")
+                    Text("Zrok External")
                         .font(.system(size: 26, weight: .bold))
                         .foregroundColor(.white)
 
@@ -98,7 +94,8 @@ struct ZrokHomeDashboardView: View {
                         .stroke(ZrokTheme.accent.opacity(0.4), lineWidth: 1)
                 )
 
-                // Supported iOS Versions Section
+                // Supported iOS Versions Section — valores lidos de
+                // ExploitSupportPolicy (a mesma política que o app aplica).
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Versões de iOS Suportadas")
@@ -112,24 +109,45 @@ struct ZrokHomeDashboardView: View {
                     .padding(.horizontal, 4)
 
                     VStack(spacing: 12) {
-                        versionRow(version: "iOS 17", range: "17.0–17.7.x")
-                        versionRow(version: "iOS 18", range: "18.0–18.7.1")
-                        versionRow(version: "iOS 26", range: "26.0–26.6.1")
+                        versionRow(version: "iOS 17", range: ExploitSupportPolicy.verifiedIOS17Range)
+                        versionRow(version: "iOS 18", range: ExploitSupportPolicy.verifiedIOS18Range)
+                        versionRow(version: "iOS 26", range: ExploitSupportPolicy.verifiedIOS26Range)
                         betaVersionRow()
                     }
                 }
                 .padding(.horizontal, 16)
 
-                // Device Footer
-                Text("This device: iOS 26.6.1 (23083)")
-                    .font(.system(size: 12))
-                    .foregroundColor(.gray)
-                    .padding(.top, 4)
+                // Device Footer — versão/build REAIS do aparelho em execução.
+                deviceFooter
 
                 Spacer().frame(height: 100)
             }
             .padding(.horizontal, 16)
         }
+    }
+
+    /// Linha de rodapé com a versão dinâmica do aparelho e o veredito da
+    /// política de suporte (verdade via ExploitSupportPolicy.isSupported).
+    private var deviceFooter: some View {
+        VStack(spacing: 6) {
+            Text("This device: iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))")
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundColor(.gray)
+
+            HStack(spacing: 6) {
+                Image(systemName: deviceSupported ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundColor(deviceSupported ? ZrokTheme.green : ZrokTheme.accent)
+                Text(
+                    deviceSupported
+                        ? "Dispositivo compatível com a política 3105"
+                        : "Fora da política verificada — exploit bloqueado"
+                )
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(deviceSupported ? ZrokTheme.green : ZrokTheme.accent)
+            }
+        }
+        .padding(.top, 4)
     }
 
     private func versionRow(version: String, range: String) -> some View {
@@ -156,7 +174,9 @@ struct ZrokHomeDashboardView: View {
         )
     }
 
-    private func betaVersionRow() -> some View {
+    /// Builds de beta lidos de `ExploitSupportPolicy.verifiedIOS27Builds`
+    /// (fonte única — os mesmos builds que desbloqueiam a ativação).
+    private var betaVersionRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 HStack(spacing: 10) {
@@ -176,10 +196,9 @@ struct ZrokHomeDashboardView: View {
             Divider().background(Color.white.opacity(0.1))
 
             VStack(alignment: .leading, spacing: 6) {
-                betaSubRow(name: "Developer Beta 1", build: "2AA3355q")
-                betaSubRow(name: "Developer Beta 2", build: "2AA2276h")
-                betaSubRow(name: "Developer Beta 3 - Public Beta 1", build: "2AA5306h", highlight: true)
-                betaSubRow(name: "Developer Beta 4 - Public Beta 2", build: "2AA5290f")
+                ForEach(ExploitSupportPolicy.verifiedIOS27Builds.indices, id: \.self) { i in
+                    betaSubRow(entry: ExploitSupportPolicy.verifiedIOS27Builds[i])
+                }
             }
         }
         .padding(16)
@@ -191,13 +210,18 @@ struct ZrokHomeDashboardView: View {
         )
     }
 
-    private func betaSubRow(name: String, build: String, highlight: Bool = false) -> some View {
-        HStack {
+    private func betaSubRow(entry: (beta: Int, publicBeta: Int?, build: String)) -> some View {
+        let name = entry.publicBeta.map { "Developer Beta \(entry.beta) · Public Beta \($0)" }
+            ?? "Developer Beta \(entry.beta)"
+        // Destaque para o build em execução neste aparelho (ou betas públicas).
+        let highlight = entry.build == AppInfo.osBuild || entry.publicBeta != nil
+
+        return HStack {
             Text(name)
                 .font(.system(size: 13))
                 .foregroundColor(highlight ? ZrokTheme.accent : .gray)
             Spacer()
-            Text(build)
+            Text(entry.build)
                 .font(.system(size: 13, design: .monospaced))
                 .foregroundColor(highlight ? ZrokTheme.accent : .gray)
         }

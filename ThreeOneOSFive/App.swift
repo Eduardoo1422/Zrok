@@ -117,10 +117,10 @@ struct ThreeOneOSFiveApp: App {
                                 }
                                 Text("Your license has been temporarily paused. Access to protected features is currently suspended.")
                                     .font(.caption)
-                                    .foregroundColor(Color(hex: "#94a3b8"))
+                                    .foregroundColor(ZrokTheme.secondaryText)
                             }
                             .padding(14)
-                            .background(Color(hex: "#1f2937"))
+                            .background(ZrokTheme.cardBackground)
                             .cornerRadius(12)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12)
@@ -141,10 +141,10 @@ struct ThreeOneOSFiveApp: App {
                                 }
                                 Text("This license has reached its maximum number of devices. Remove another device or contact support to add this one.")
                                     .font(.caption)
-                                    .foregroundColor(Color(hex: "#94a3b8"))
+                                    .foregroundColor(ZrokTheme.secondaryText)
                             }
                             .padding(14)
-                            .background(Color(hex: "#1f2937"))
+                            .background(ZrokTheme.cardBackground)
                             .cornerRadius(12)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12)
@@ -315,11 +315,11 @@ struct ZrokLaunchValidationView: View {
                 // App Logo
                 ZStack {
                     RoundedRectangle(cornerRadius: 24)
-                        .fill(Color(hex: "#131c31"))
+                        .fill(ZrokTheme.cardBackground)
                         .frame(width: 84, height: 84)
                         .overlay(
                             RoundedRectangle(cornerRadius: 24)
-                                .stroke(Color(hex: "#3b82f6"), lineWidth: 1.5)
+                                .stroke(ZrokTheme.accent, lineWidth: 1.5)
                         )
                     Image("foto-logo")
                         .resizable()
@@ -338,7 +338,7 @@ struct ZrokLaunchValidationView: View {
                 }
                 
                 ProgressView()
-                    .tint(Color(hex: "#3b82f6"))
+                    .tint(ZrokTheme.accent)
                     .scaleEffect(1.2)
                     .padding(.top, 8)
                 

@@ -52,6 +52,8 @@ vi.mock('../services/api', () => ({
   unpublishPatch: vi.fn(),
   uploadResource: vi.fn(),
   uploadResourceVersion: vi.fn(),
+  createCategory: vi.fn(),
+  downloadResourceFile: vi.fn(),
 }));
 
 const iso = '2026-12-17T00:00:00.000Z';

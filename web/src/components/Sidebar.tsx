@@ -1,6 +1,17 @@
 import type { AuthUser } from '../types';
 
-export type TabType = 'dashboard' | 'patches' | 'resources' | 'categories' | 'editor' | 'settings';
+/**
+ * Estrutura administrativa — duas finalidades (Missão 30):
+ *  A) Gerenciamento de Recursos e Patches (Dashboard + Recursos e Patches)
+ *  B) Configurações
+ *
+ * Não há gestão de keys, licenças ou usuários aqui: essas operações são
+ * exclusivas do bot Telegram. Também não existem abas de "Categorias" nem
+ * "Catálogo iOS" — categorias são gerenciadas de forma inline no formulário
+ * do recurso (o backend exige categoria para criar um HS) e o catálogo é
+ * consequência da publicação, não uma tela separada.
+ */
+export type TabType = 'dashboard' | 'resources' | 'settings';
 
 interface SidebarProps {
   currentTab: TabType;
@@ -10,15 +21,9 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ currentTab, onSelectTab, user, onLogout }: SidebarProps) {
-  // Missão 17.9: rótulos em PT-BR refletindo a divisão de responsabilidades
-  // real do painel — HS/recursos (features) e patches .3105 (arquivos).
-  // Keys/licenças NÃO aparecem aqui: são responsabilidade do bot Telegram.
   const menuItems: { id: TabType; label: string; icon: string }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-    { id: 'patches', label: 'Gestão de HS', icon: '🎯' },
-    { id: 'resources', label: 'Patches .3105', icon: '📦' },
-    { id: 'categories', label: 'Categorias', icon: '🏷️' },
-    { id: 'editor', label: 'Catálogo iOS', icon: '📱' },
+    { id: 'resources', label: 'Recursos e Patches', icon: '📦' },
     { id: 'settings', label: 'Configurações', icon: '⚙️' },
   ];
 
@@ -28,7 +33,7 @@ export default function Sidebar({ currentTab, onSelectTab, user, onLogout }: Sid
         <div className="sidebar-logo">Z</div>
         <div>
           <div className="sidebar-title">ZROK</div>
-          <div className="sidebar-subtitle">Patch Manager</div>
+          <div className="sidebar-subtitle">External</div>
         </div>
       </div>
 

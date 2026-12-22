@@ -10,7 +10,7 @@ struct ZrokKeyAuthView: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "#0b0f19").ignoresSafeArea()
+            ZrokTheme.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 28) {
@@ -19,11 +19,11 @@ struct ZrokKeyAuthView: View {
                     // App Logo / Brand Icon
                     ZStack {
                         RoundedRectangle(cornerRadius: 24)
-                            .fill(Color(hex: "#131c31"))
+                            .fill(ZrokTheme.cardBackground)
                             .frame(width: 84, height: 84)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 24)
-                                    .stroke(Color(hex: "#3b82f6"), lineWidth: 1.5)
+                                    .stroke(ZrokTheme.accent, lineWidth: 1.5)
                             )
                         Image("foto-logo")
                             .resizable()
@@ -35,28 +35,28 @@ struct ZrokKeyAuthView: View {
                     VStack(spacing: 8) {
                         Text("ZROK EXTERNAL")
                             .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(Color(hex: "#f8fafc"))
+                            .foregroundColor(ZrokTheme.primaryText)
                         Text("Authentication Required")
                             .font(.system(size: 14))
-                            .foregroundColor(Color(hex: "#94a3b8"))
+                            .foregroundColor(ZrokTheme.secondaryText)
                     }
 
                     // Key Input Card
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Enter your key")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Color(hex: "#3b82f6"))
+                            .foregroundColor(ZrokTheme.accent)
 
-                        TextField("", text: $keyInput, prompt: Text("Enter your key (e.g. ZROK-XXXX-YYYYY)").foregroundColor(Color(hex: "#64748b")))
+                        TextField("", text: $keyInput, prompt: Text("Enter your key (e.g. ZROK-XXXX-YYYYY)").foregroundColor(ZrokTheme.secondaryText))
                             .textFieldStyle(.plain)
                             .padding(14)
-                            .background(Color(hex: "#0f172a"))
+                            .background(Color(white: 0.09))
                             .cornerRadius(12)
-                            .foregroundColor(Color(hex: "#f8fafc"))
+                            .foregroundColor(ZrokTheme.primaryText)
                             .font(.system(size: 15))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .stroke(errorMessage != nil ? Color.red : Color(hex: "#3b82f6").opacity(0.5), lineWidth: 1)
+                                    .stroke(errorMessage != nil ? Color.red : ZrokTheme.accent.opacity(0.5), lineWidth: 1)
                             )
                             .autocapitalization(.none)
                             .disableAutocorrection(true)
@@ -82,18 +82,18 @@ struct ZrokKeyAuthView: View {
                                 Spacer()
                             }
                             .padding(.vertical, 14)
-                            .background(Color(hex: "#3b82f6"))
+                            .background(ZrokTheme.accent)
                             .cornerRadius(12)
                         }
                         .disabled(isLoading || keyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .opacity((isLoading || keyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) ? 0.6 : 1.0)
                     }
                     .padding(24)
-                    .background(Color(hex: "#131c31"))
+                    .background(ZrokTheme.cardBackground)
                     .cornerRadius(20)
                     .overlay(
                         RoundedRectangle(cornerRadius: 20)
-                            .stroke(Color(hex: "#1e293b"), lineWidth: 1)
+                            .stroke(ZrokTheme.cardBorder, lineWidth: 1)
                     )
                     .padding(.horizontal, 20)
 
