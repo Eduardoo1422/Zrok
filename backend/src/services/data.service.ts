@@ -517,7 +517,10 @@ const DEFAULT_APP_CONFIG = {
     }
   ],
   hero: { imageUrl: '', title: 'ZROK Enterprise v2.0', subtitle: 'Free Fire Advanced Customization & Patch Center' },
-  theme: { background: '#0b0f19', cardBackground: '#131c31', textColor: '#f8fafc', secondaryText: '#94a3b8', buttonColor: '#3b82f6', accentColor: '#10b981', borderColor: '#1e293b' }
+  // Identidade visual Zrok External (preto + laranja/dourado), alinhada ao
+  // aplicativo iOS. Valor padrão: uma configuração já publicada sobrescreve
+  // estes campos (o painel edita em Configurações → Aparência do aplicativo).
+  theme: { background: '#000000', cardBackground: '#121212', textColor: '#f5f5f5', secondaryText: '#9a9a9a', buttonColor: '#f0842b', accentColor: '#10b981', borderColor: '#2a2a2a' }
 };
 
 /**
