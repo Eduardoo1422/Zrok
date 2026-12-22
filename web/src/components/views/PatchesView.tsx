@@ -12,12 +12,45 @@ import {
   unpublishPatch,
   uploadResource,
   uploadResourceVersion,
+  createCategory,
+  downloadResourceFile,
 } from '../../services/api';
 import type { Category, Feature, Resource, ResourceVersion } from '../../types';
 import { formatBytes, validatePatchFile } from '../../utils/format';
 
 interface PatchesViewProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
+}
+
+/**
+ * Recursos e Patches — fluxo ÚNICO de administração dos recursos do catálogo.
+ *
+ * Antes existiam duas telas ("Gestão de HS" e "Patches .3105") que administravam
+ * as duas metades da MESMA entidade: o HS é o registro (`Feature`) e o arquivo
+ * `.3105` é o pacote (`Resource`/`ResourceVersion`) associado a ele. Aqui elas
+ * foram unificadas num único fluxo:
+ *   visualizar → cadastrar → editar → enviar/validar .3105 → associar →
+ *   versionar → publicar/despublicar → ver informações e histórico → baixar.
+ *
+ * Campos técnicos (`Target Bundle ID`, `Target Relative Path`, `Icon Name`)
+ * continuam enviados ao backend com seus valores padrão — são obrigatórios no
+ * contrato de upload — mas não são expostos ao administrador.
+ */
+
+/** Valores internos obrigatórios no contrato de upload (`resourceCreateSchema`). */
+const DEFAULT_TARGET_BUNDLE_ID = 'com.apple.mobile.MobileHouseArrest';
+const DEFAULT_TARGET_RELATIVE_PATH = 'Documents/patch.plist';
+const DEFAULT_ICON_NAME = 'scope';
+
+/** Slug simples e determinístico (mesma regra usada pela tela antiga de categorias). */
+function slugify(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 /** Newest (resource, version) pair across all resources of a patch. */
@@ -49,15 +82,23 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
   const [detailLoading, setDetailLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Form state
+  // Form state — somente campos do fluxo administrativo real (nome, descrição,
+  // categoria, status operacional, arquivo .3105). Target Bundle ID, Target
+  // Relative Path e Icon Name NÃO são expostos: seguem os valores padrão
+  // internos porque o contrato de upload/criação os exige.
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [iconName, setIconName] = useState('scope');
+  const [iconName, setIconName] = useState(DEFAULT_ICON_NAME);
   const [status, setStatus] = useState<'GREEN' | 'YELLOW' | 'RED'>('GREEN');
-  const [targetBundleId, setTargetBundleId] = useState('com.apple.mobile.MobileHouseArrest');
-  const [targetRelativePath, setTargetRelativePath] = useState('Documents/patch.plist');
   const [file, setFile] = useState<File | null>(null);
+  // Nova versão do .3105 (substituição): campos opcionais do backend.
+  const [newVersion, setNewVersion] = useState('');
+  const [releaseNotes, setReleaseNotes] = useState('');
+  // Categorias são criadas aqui de forma inline: a tela dedicada foi removida,
+  // mas o backend exige categoria para cadastrar um HS.
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [creatingCategory, setCreatingCategory] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Missão 17.9: busca/filtro no cliente (o backend não expõe query params de
@@ -106,9 +147,12 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
     setEditingFeature(null);
     setName('');
     setDescription('');
-    setIconName('scope');
+    setIconName(DEFAULT_ICON_NAME);
     setStatus('GREEN');
     setFile(null);
+    setNewVersion('');
+    setReleaseNotes('');
+    setNewCategoryName('');
     if (categories.length > 0) setCategoryId(categories[0].id);
     setShowModal(true);
   }
@@ -118,9 +162,12 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
     setName(feat.name);
     setDescription(feat.description);
     setCategoryId(feat.categoryId);
-    setIconName(feat.iconName);
+    setIconName(feat.iconName || DEFAULT_ICON_NAME);
     setStatus((feat.status as any) || 'GREEN');
     setFile(null);
+    setNewVersion('');
+    setReleaseNotes('');
+    setNewCategoryName('');
     setShowModal(true);
   }
 
@@ -152,12 +199,16 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
           if (latest.resource) {
             // Replace = NEW VERSION of the existing resource (history kept)
             formData.append('file', file);
+            if (newVersion.trim()) formData.append('version', newVersion.trim());
+            if (releaseNotes.trim()) formData.append('releaseNotes', releaseNotes.trim());
             await uploadResourceVersion(latest.resource.id, formData);
           } else {
-            // Patch was created without a package yet: first upload creates it
+            // Patch was created without a package yet: first upload creates it.
+            // Target bundle/path são internos: obrigatórios no contrato de
+            // upload, sem necessidade de expor ao administrador.
             formData.append('featureId', editingFeature.id);
-            formData.append('targetBundleId', targetBundleId);
-            formData.append('targetRelativePath', targetRelativePath);
+            formData.append('targetBundleId', DEFAULT_TARGET_BUNDLE_ID);
+            formData.append('targetRelativePath', DEFAULT_TARGET_RELATIVE_PATH);
             formData.append('file', file);
             await uploadResource(formData);
           }
@@ -181,8 +232,8 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
 
         const formData = new FormData();
         formData.append('featureId', feature.id);
-        formData.append('targetBundleId', targetBundleId);
-        formData.append('targetRelativePath', targetRelativePath);
+        formData.append('targetBundleId', DEFAULT_TARGET_BUNDLE_ID);
+        formData.append('targetRelativePath', DEFAULT_TARGET_RELATIVE_PATH);
         formData.append('file', file);
 
         await uploadResource(formData);
@@ -298,6 +349,42 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
     }
   }
 
+  /** Cria uma categoria de forma inline (a tela dedicada foi removida). */
+  async function handleCreateCategory() {
+    const nm = newCategoryName.trim();
+    if (!nm) return;
+    const slug = slugify(nm);
+    if (!slug) {
+      onNotify('Informe um nome de categoria válido.', 'error');
+      return;
+    }
+    setCreatingCategory(true);
+    try {
+      const cat = await createCategory({ name: nm, slug, enabled: true });
+      setCategories((prev) => [...prev, cat]);
+      setCategoryId(cat.id);
+      setNewCategoryName('');
+      onNotify(`Categoria "${cat.name}" criada e selecionada.`);
+    } catch (err: any) {
+      onNotify(err.message || 'Falha ao criar categoria', 'error');
+    } finally {
+      setCreatingCategory(false);
+    }
+  }
+
+  /** Download do arquivo .3105 associado (quando permitido pelo backend). */
+  async function handleDownload(res: Resource) {
+    setBusyId(res.id);
+    try {
+      await downloadResourceFile(res.id, res.targetFilename || res.filename);
+      onNotify('Download iniciado');
+    } catch (err: any) {
+      onNotify(err.message || 'Falha no download', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function openDetails(feat: Feature) {
     setDetailLoading(true);
     try {
@@ -385,9 +472,10 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
       <div className="table-container">
         <div className="table-header-row">
           <div>
-            <div className="table-title">Gestão de HS — Recursos do Catálogo</div>
+            <div className="table-title">Recursos e Patches</div>
             <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              Crie, publique, desative e arquive HS. Cada HS mantém ID permanente.
+              Um único fluxo para o HS e o arquivo .3105 dele: cadastrar, editar, enviar,
+              versionar, publicar, despublicar, inspecionar o histórico e baixar.
             </div>
           </div>
           <button className="btn btn-primary" onClick={openCreateModal}>+ Novo HS</button>
@@ -472,6 +560,8 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {smallBtn('Detalhes', () => openDetails(feat), undefined, busyId === feat.id)}
                       {smallBtn('Editar', () => openEditModal(feat), undefined, busyId === feat.id)}
+                      {latest.resource &&
+                        smallBtn('Baixar .3105', () => handleDownload(latest.resource!), undefined, busyId === latest.resource!.id)}
                       {published
                         ? smallBtn('Despublicar', () => handleUnpublish(feat), 'var(--warning)', unpublishingId === feat.id)
                         : smallBtn('Publicar', () => handlePublish(feat), 'var(--success)', busyId === feat.id)}
@@ -525,7 +615,16 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
             <div className="modal-header">
-              <div className="modal-title">{editingFeature ? 'Editar HS' : 'Novo HS (pacote .3105)'}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div className="modal-title">{editingFeature ? 'Editar HS' : 'Novo HS (pacote .3105)'}</div>
+                {editingFeature && (
+                  isPublished(editingFeature) ? (
+                    <span className="badge badge-active" title="Presente no catálogo iOS publicado">✔ Publicado</span>
+                  ) : (
+                    <span className="badge badge-neutral" title="Fora do catálogo iOS publicado">○ Não publicado</span>
+                  )
+                )}
+              </div>
               <button className="close-btn" onClick={() => setShowModal(false)}>✕</button>
             </div>
 
@@ -554,7 +653,7 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <label>
-                  Category
+                  Categoria
                   <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
@@ -563,7 +662,7 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
                 </label>
 
                 <label>
-                  Operational Status
+                  Status operacional
                   <select value={status} onChange={(e) => setStatus(e.target.value as any)} required>
                     <option value="GREEN">🟢 Disponível (execução permitida)</option>
                     <option value="YELLOW">🟡 Em manutenção (execução bloqueada no app)</option>
@@ -572,40 +671,28 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
                 </label>
               </div>
 
-              {(!editingFeature || !(editingFeature.resources && editingFeature.resources.length > 0)) && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  <label>
-                    Target Bundle ID
-                    <input
-                      type="text"
-                      value={targetBundleId}
-                      onChange={(e) => setTargetBundleId(e.target.value)}
-                      required
-                    />
-                  </label>
-
-                  <label>
-                    Target Relative Path
-                    <input
-                      type="text"
-                      value={targetRelativePath}
-                      onChange={(e) => setTargetRelativePath(e.target.value)}
-                      required
-                    />
-                  </label>
-                </div>
-              )}
-
-              <label>
-                Icon Name (SF Symbol)
-                <input
-                  type="text"
-                  value={iconName}
-                  onChange={(e) => setIconName(e.target.value)}
-                  placeholder="e.g. scope, sparkles, shield.fill"
-                  required
-                />
-              </label>
+              {/* A tela de categorias foi removida, mas o backend exige categoria
+                  para cadastrar um HS: a criação acontece aqui, sem uma página à parte. */}
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
+                <label style={{ flex: 1 }}>
+                  Nova categoria (opcional)
+                  <input
+                    type="text"
+                    placeholder="ex.: Aimbot"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleCreateCategory}
+                  disabled={creatingCategory || !newCategoryName.trim()}
+                  style={{ marginBottom: '2px' }}
+                >
+                  {creatingCategory ? '…' : 'Criar'}
+                </button>
+              </div>
 
               <label>
                 {editingFeature
@@ -623,6 +710,29 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
                   Precisa ser um pacote válido .3105 iniciando com magic bytes <code>3105PATCH\0</code> e até 10 MB — as mesmas regras validadas pelo servidor.
                 </span>
               </label>
+
+              {file && editingFeature && !!getLatest(editingFeature).resource && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  <label>
+                    Nova versão (opcional)
+                    <input
+                      type="text"
+                      placeholder="ex.: 1.2.0"
+                      value={newVersion}
+                      onChange={(e) => setNewVersion(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Notas de release (opcional)
+                    <input
+                      type="text"
+                      placeholder="O que mudou nesta versão…"
+                      value={releaseNotes}
+                      onChange={(e) => setReleaseNotes(e.target.value)}
+                    />
+                  </label>
+                </div>
+              )}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
                 <button type="button" className="btn" onClick={() => setShowModal(false)} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>Cancelar</button>
@@ -660,8 +770,19 @@ export default function PatchesView({ onNotify }: PatchesViewProps) {
                   ) : (
                     (detailFeature.resources || []).map((res) => (
                       <div key={res.id} style={{ marginBottom: '16px' }}>
-                        <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
-                          📦 {res.filename} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({formatSize(res.fileSize)})</span>
+                        <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span>
+                            📦 {res.filename} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({formatSize(res.fileSize)})</span>
+                          </span>
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ padding: '4px 10px', fontSize: '12px', background: 'var(--bg-card)', border: '1px solid var(--border-color)' }}
+                            onClick={() => handleDownload(res)}
+                            disabled={busyId === res.id}
+                          >
+                            {busyId === res.id ? '…' : 'Baixar .3105'}
+                          </button>
                         </div>
                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '6px' }}>
                           → {res.targetBundleId} / {res.targetRelativePath}/{res.targetFilename}

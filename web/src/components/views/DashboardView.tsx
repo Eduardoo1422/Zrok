@@ -2,13 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   getFeatures,
   getResources,
-  getCategories,
   getPublishedCatalog,
 } from '../../services/api';
-import type { Category, Feature, Resource } from '../../types';
+import type { Feature, Resource } from '../../types';
 import { formatBytes } from '../../utils/format';
 
-type TabId = 'dashboard' | 'patches' | 'resources' | 'categories' | 'editor' | 'settings';
+type TabId = 'dashboard' | 'resources' | 'settings';
 
 interface DashboardViewProps {
   onNavigate: (tab: TabId) => void;
@@ -24,20 +23,21 @@ interface ChangeEntry {
 }
 
 /**
- * Dashboard com APENAS dados reais do backend (Missão 17.9):
- *  - features (HS): total, publicados (presentes no catálogo published),
- *    desativados (enabled=false) e arquivados (deletedAt) — vem de GET /admin/feature;
- *  - patches .3105: total e versões — vem de GET /admin/resource;
- *  - categorias — GET /admin/category;
+ * Dashboard com APENAS dados reais do backend:
+ *  - features (HS): ativos, publicados (presentes no catálogo published),
+ *    desativados (enabled=false) e arquivados (deletedAt) — GET /admin/feature;
+ *  - patches .3105: total de pacotes e versões — GET /admin/resource;
  *  - estado do catálogo publicado — GET /config/published (público).
  * Não existe endpoint de estatísticas/atividade no backend: as contagens são
  * derivadas das listagens reais e "Últimas alterações" usa updatedAt/createdAt
- * dessas mesmas listagens (documentado em AUDITORIA_PAINEL_WEB_17_9.md).
+ * dessas mesmas listagens.
+ *
+ * Foram removidos os cartões sem finalidade (contagem de categorias — a tela
+ * de categorias foi descontinuada — e atalho para o antigo editor de catálogo).
  */
 export default function DashboardView({ onNavigate }: DashboardViewProps) {
   const [features, setFeatures] = useState<Feature[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [publishedIds, setPublishedIds] = useState<Set<string>>(new Set());
   const [catalogVersion, setCatalogVersion] = useState<number | null>(null);
   const [catalogPublishedAt, setCatalogPublishedAt] = useState<string | null>(null);
@@ -48,16 +48,14 @@ export default function DashboardView({ onNavigate }: DashboardViewProps) {
     setLoading(true);
     setError(null);
     try {
-      const [featData, resData, catData, pub] = await Promise.all([
+      const [featData, resData, pub] = await Promise.all([
         getFeatures(),
         getResources(),
-        getCategories(),
         // Endpoint público: se falhar, o card mostra "—" (não derruba o dashboard).
         getPublishedCatalog().catch(() => null),
       ]);
       setFeatures(featData.features || []);
       setResources(resData.resources || []);
-      setCategories(catData || []);
 
       const ids = new Set<string>();
       const tabs: any[] = pub?.config?.tabs || [];
@@ -87,7 +85,6 @@ export default function DashboardView({ onNavigate }: DashboardViewProps) {
     (f.resources || []).some((r) => publishedIds.has(r.id))
   ).length;
   const totalVersions = resources.reduce((n, r) => n + (r.versions?.length || 0), 0);
-  const activeCategories = categories.filter((c) => c.enabled).length;
 
   const changes: ChangeEntry[] = [
     ...features.map((f) => ({
@@ -100,7 +97,7 @@ export default function DashboardView({ onNavigate }: DashboardViewProps) {
           ? `Ativo · ${f.category?.name || 'sem categoria'}`
           : 'Desativado',
       at: f.updatedAt,
-      tab: 'patches' as TabId,
+      tab: 'resources' as TabId,
     })),
     ...resources.map((r) => ({
       id: r.id,
@@ -117,12 +114,16 @@ export default function DashboardView({ onNavigate }: DashboardViewProps) {
     .slice(0, 8);
 
   const statCard = (
-    tab: TabId,
     title: string,
     value: React.ReactNode,
-    desc: string
+    desc: string,
+    tab?: TabId
   ) => (
-    <div className="card" onClick={() => onNavigate(tab)} style={{ cursor: 'pointer' }}>
+    <div
+      className="card"
+      onClick={tab ? () => onNavigate(tab) : undefined}
+      style={tab ? { cursor: 'pointer' } : undefined}
+    >
       <div className="card-title">{title}</div>
       <div className="card-value">{loading ? '…' : value}</div>
       <div className="card-desc">{desc}</div>
@@ -146,39 +147,22 @@ export default function DashboardView({ onNavigate }: DashboardViewProps) {
   return (
     <div className="content-body">
       <div className="grid-4">
-        {statCard('patches', 'HS Ativos', active.length, 'Recursos do catálogo (não arquivados)')}
-        {statCard('patches', 'Publicados', publishedCount, 'Presentes no catálogo iOS publicado')}
-        {statCard('resources', 'Patches .3105', resources.length, 'Pacotes enviados ao backend')}
-        {statCard('categories', 'Categorias', activeCategories, 'Seções habilitadas do catálogo')}
+        {statCard('HS Ativos', active.length, 'Recursos do catálogo (não arquivados)', 'resources')}
+        {statCard('Publicados', publishedCount, 'Presentes no catálogo iOS publicado', 'resources')}
+        {statCard('Patches .3105', resources.length, 'Pacotes enviados ao backend', 'resources')}
+        {statCard('Versões', totalVersions, 'Versões .3105 com histórico preservado', 'resources')}
       </div>
 
       <div className="grid-4" style={{ marginTop: '16px' }}>
-        <div className="card" onClick={() => onNavigate('patches')} style={{ cursor: 'pointer' }}>
-          <div className="card-title">Desativados</div>
-          <div className="card-value">{loading ? '…' : disabled.length}</div>
-          <div className="card-desc">HS com disponibilidade desligada</div>
-        </div>
-        <div className="card" onClick={() => onNavigate('patches')} style={{ cursor: 'pointer' }}>
-          <div className="card-title">Arquivados</div>
-          <div className="card-value">{loading ? '…' : archived.length}</div>
-          <div className="card-desc">Removidos com segurança (restauráveis)</div>
-        </div>
-        <div className="card" onClick={() => onNavigate('resources')} style={{ cursor: 'pointer' }}>
-          <div className="card-title">Versões</div>
-          <div className="card-value">{loading ? '…' : totalVersions}</div>
-          <div className="card-desc">Versões .3105 com histórico preservado</div>
-        </div>
-        <div className="card" onClick={() => onNavigate('editor')} style={{ cursor: 'pointer' }}>
-          <div className="card-title">Catálogo iOS</div>
-          <div className="card-value">
-            {loading ? '…' : catalogVersion !== null ? `v${catalogVersion}` : '—'}
-          </div>
-          <div className="card-desc">
-            {catalogPublishedAt
-              ? `Publicado em ${new Date(catalogPublishedAt).toLocaleString()}`
-              : 'Versão publicada do app'}
-          </div>
-        </div>
+        {statCard('Desativados', disabled.length, 'HS com disponibilidade desligada', 'resources')}
+        {statCard('Arquivados', archived.length, 'Removidos com segurança (restauráveis)', 'resources')}
+        {statCard(
+          'Catálogo publicado',
+          catalogVersion !== null ? `v${catalogVersion}` : '—',
+          catalogPublishedAt
+            ? `Publicado em ${new Date(catalogPublishedAt).toLocaleString()}`
+            : 'Versão publicada do app'
+        )}
       </div>
 
       <div className="table-container" style={{ marginTop: '20px' }}>
@@ -190,7 +174,7 @@ export default function DashboardView({ onNavigate }: DashboardViewProps) {
             </div>
           </div>
           <button className="btn btn-secondary" onClick={() => onNavigate('resources')}>
-            View All
+            Ver recursos
           </button>
         </div>
 
@@ -204,9 +188,9 @@ export default function DashboardView({ onNavigate }: DashboardViewProps) {
             <button
               className="btn btn-primary"
               style={{ marginTop: '12px' }}
-              onClick={() => onNavigate('patches')}
+              onClick={() => onNavigate('resources')}
             >
-              Criar o primeiro HS
+              Criar o primeiro recurso
             </button>
           </div>
         ) : (

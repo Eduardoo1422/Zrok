@@ -9,10 +9,7 @@ interface HeaderProps {
 export default function Header({ currentTab }: HeaderProps) {
   const titles: Record<TabType, string> = {
     dashboard: 'Dashboard — Visão Geral',
-    patches: 'Gestão de HS — Recursos do Catálogo',
-    resources: 'Patches .3105 — Pacotes',
-    categories: 'Categorias',
-    editor: 'Catálogo iOS — Editor Visual',
+    resources: 'Recursos e Patches — HS e arquivos .3105',
     settings: 'Configurações',
   };
 

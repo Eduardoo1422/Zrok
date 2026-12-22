@@ -8,9 +8,11 @@
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
-  --accent: #8b5cf6;
-  --accent-hover: #7c3aed;
-  --accent-light: rgba(139, 92, 246, 0.15);
+  /* Identidade Zrok External: preto + laranja/dourado (mesmo tom do app iOS,
+     amostrado de referencias/3105-navegacao.jpg). */
+  --accent: #f0842b;
+  --accent-hover: #d9741f;
+  --accent-light: rgba(240, 132, 43, 0.15);
   --success: #10b981;
   --success-bg: rgba(16, 185, 129, 0.15);
   --danger: #ef4444;

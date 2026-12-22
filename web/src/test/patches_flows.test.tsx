@@ -145,9 +145,9 @@ const validPatchFile = (name = 'pacote.3105') => {
 const goToPatchesTab = async (user: ReturnType<typeof userEvent.setup>) => {
   render(<App />);
   await screen.findByText('Dashboard — Visão Geral');
-  await user.click(screen.getByRole('button', { name: /Gestão de HS/ }));
+  await user.click(screen.getByRole('button', { name: /Recursos e Patches/ }));
   // O mesmo texto aparece no Header e na tabela — escopo ao title da view.
-  await screen.findByText('Gestão de HS — Recursos do Catálogo', {
+  await screen.findByText('Recursos e Patches', {
     selector: '.table-title',
   });
 };
