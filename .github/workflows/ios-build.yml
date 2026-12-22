@@ -39,7 +39,7 @@ on:
         description: 'Build configuration (Debug is faster, Release for production)'
         required: false
         type: string
-        default: 'Debug'
+        default: 'Release'
       flutter_version:
         description: 'Flutter version to use (e.g., 3.24.0). Empty means latest stable.'
         required: false
@@ -870,6 +870,9 @@ jobs:
           DISTRIBUTION: ${{ steps.params.outputs.distribution }}
         run: |
           set -e
+          # Fail the step when xcodebuild fails while its output is piped to
+          # tee below (set -e alone would swallow the pipeline's exit code).
+          set -o pipefail
           fail() { echo "::error::$*" >&2; exit 1; }
 
           # Writes the manual signing settings (team, profile and identity from the
@@ -1081,10 +1084,10 @@ jobs:
             fi
             if [ "$CONFIGURATION" = "Debug" ]; then
               echo "Building Flutter iOS Debug..."
-              flutter build ios --debug --no-codesign $FLUTTER_VERSION_FLAGS
+              flutter build ios --debug --no-codesign $FLUTTER_VERSION_FLAGS 2>&1 | tee -a "$GITHUB_WORKSPACE/xcodebuild.log"
             else
               echo "Building Flutter iOS Release..."
-              flutter build ios --release --no-codesign $FLUTTER_VERSION_FLAGS
+              flutter build ios --release --no-codesign $FLUTTER_VERSION_FLAGS 2>&1 | tee -a "$GITHUB_WORKSPACE/xcodebuild.log"
             fi
             cd "$IOS_PATH"
 
@@ -1117,7 +1120,7 @@ jobs:
               # flutter build ios has regenerated the project.
               apply_signing_to_app_target "$PROFILE_BUNDLE_ID"
               echo "Running: $ARCHIVE_CMD"
-              eval $ARCHIVE_CMD
+              eval $ARCHIVE_CMD 2>&1 | tee -a "$GITHUB_WORKSPACE/xcodebuild.log"
             fi
           elif [ "$PROJECT_TYPE" = "reactnative" ] || [ "$PROJECT_TYPE" = "expo" ] || [ "$PROJECT_TYPE" = "kmp" ]; then
             # Use xcodebuild directly for React Native/Expo and Kotlin Multiplatform.
@@ -1167,7 +1170,7 @@ jobs:
             fi
 
             echo "Running: $BUILD_CMD"
-            eval $BUILD_CMD
+            eval $BUILD_CMD 2>&1 | tee -a "$GITHUB_WORKSPACE/xcodebuild.log"
           else
             BUILD_CMD="xcodebuild"
             if [ -n "$WORKSPACE" ]; then
@@ -1205,7 +1208,7 @@ jobs:
             fi
 
             echo "Running: $BUILD_CMD"
-            eval $BUILD_CMD
+            eval $BUILD_CMD 2>&1 | tee -a "$GITHUB_WORKSPACE/xcodebuild.log"
           fi
 
           # Create IPA
@@ -1278,6 +1281,17 @@ jobs:
           path: build/*.ipa
           retention-days: 7
           if-no-files-found: error
+
+      # Em falha, sobe o log do xcodebuild capturado via tee nos comandos de
+      # build (etapa de compilação) para diagnóstico sem reexecutar o job.
+      - name: Upload xcodebuild log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          retention-days: 7
+          if-no-files-found: ignore
 
       # Flutter builds through its own tree, so DerivedData can be absent and a
       # save would fail on a path that never existed.
