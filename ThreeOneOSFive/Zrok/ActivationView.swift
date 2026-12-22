@@ -112,7 +112,7 @@ struct ZrokHomeDashboardView: View {
                         versionRow(version: "iOS 17", range: ExploitSupportPolicy.verifiedIOS17Range)
                         versionRow(version: "iOS 18", range: ExploitSupportPolicy.verifiedIOS18Range)
                         versionRow(version: "iOS 26", range: ExploitSupportPolicy.verifiedIOS26Range)
-                        betaVersionRow()
+                        betaVersionRow
                     }
                 }
                 .padding(.horizontal, 16)
